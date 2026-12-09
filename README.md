@@ -6,6 +6,11 @@ A question-answering assistant over **Bank of Ghana** and **National Bank of Rwa
 
 Built by [Abdull-Kudus](https://github.com/Abdull-Kudus).
 
+<p>
+  <img src="docs/screenshots/desktop-dark-answer.png" alt="Desktop: a question about Rwanda's cyber incident deadline, answered with a citation to page 47 of the National Bank of Rwanda regulation" width="72%">
+  <img src="docs/screenshots/mobile-light-answer.png" alt="Phone: the same answer and its sources" width="24%">
+</p>
+
 ```
 POST /ask  {"question": "How fast must a cyber incident be reported in Rwanda?"}
 
