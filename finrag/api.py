@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from finrag import answer as answering
 from finrag.config import settings
 from finrag.db import connect
-from finrag.llm import LLM, OllamaLLM
+from finrag.llm import LLM, make_llm
 from finrag.retrieve import search
 
 state: dict = {}
@@ -22,7 +22,7 @@ state: dict = {}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     state["conn"] = connect()
-    state["llm"] = OllamaLLM()
+    state["llm"] = make_llm()
     yield
     state["conn"].close()
 
