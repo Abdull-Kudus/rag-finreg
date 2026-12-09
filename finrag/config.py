@@ -4,6 +4,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
+def _load_dotenv(path: Path = ROOT / ".env") -> None:
+    """Local runs read secrets from .env; real environment variables win."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip("'\""))
+
+
+_load_dotenv()
+
 _PROVIDER = os.getenv("LLM_PROVIDER", "ollama")  # "ollama", or "openai" for any OpenAI-compatible API
 
 
