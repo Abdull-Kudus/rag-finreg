@@ -19,6 +19,8 @@ Rules:
 - Never use outside knowledge."""
 
 _CITATION = re.compile(r"\[(\d+)\]")
+# Some models (gpt-oss) cite with CJK lenticular brackets: 【2】.
+_CJK_CITATION = re.compile(r"【(\d+)】")
 
 
 @dataclass
@@ -63,6 +65,6 @@ def is_refusal(text: str) -> bool:
 def answer(question: str, hits: list[Hit], llm: LLM) -> Answer:
     if not hits:
         return Answer(REFUSAL, refused=True)
-    text = llm.chat(SYSTEM, build_prompt(question, hits))
+    text = _CJK_CITATION.sub(r"[\1]", llm.chat(SYSTEM, build_prompt(question, hits)))
     citations, invalid = parse_citations(text, hits)
     return Answer(text, refused=is_refusal(text), citations=citations, invalid_citations=invalid)
