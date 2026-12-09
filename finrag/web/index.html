@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinReg RAG: Ghana and Rwanda bank regulations</title>
+<meta name="description" content="Ask questions about Bank of Ghana and National Bank of Rwanda regulations and get answers with page citations.">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #14171f; --muted: #5b6372; --line: #e3e6ec;
+    --accent: #1f5eff; --accent-soft: #e8efff; --ghana: #b45309; --ghana-soft: #fdf1e3;
+    --rwanda: #0f766e; --rwanda-soft: #e3f4f2; --warn-soft: #fff7e0; --error: #b42318; --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --card: #171a21; --text: #e9ecf2; --muted: #9aa3b2; --line: #272c36;
+      --accent: #6e94ff; --accent-soft: #1c2540; --ghana: #f0a54a; --ghana-soft: #2c2115;
+      --rwanda: #4fc7b9; --rwanda-soft: #142a28; --warn-soft: #2a2414; --error: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); line-height: 1.55;
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); max-width: 62ch; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill { font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--card); }
+
+  form { margin-top: 28px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  label.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  textarea {
+    width: 100%; min-height: 84px; resize: vertical; border: 0; outline: 0; background: transparent;
+    color: var(--text); font: inherit; font-size: 16px; padding: 4px 2px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 8px; }
+  select, button.primary { font: inherit; font-size: 15px; border-radius: 8px; min-height: 44px; }
+  select { border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 12px; }
+  button.primary {
+    border: 0; background: var(--accent); color: #fff; padding: 0 22px; font-weight: 600; cursor: pointer;
+  }
+  button.primary:disabled { opacity: 0.55; cursor: progress; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .examples button {
+    border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 12px; min-height: 36px;
+    border-radius: 999px; font-size: 0.85rem; cursor: pointer; text-align: left;
+  }
+  .examples button:hover { border-color: var(--accent); }
+
+  section { margin-top: 28px; }
+  h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .answer { font-size: 1.05rem; }
+  .answer.refused { background: var(--warn-soft); }
+  .cite {
+    display: inline-block; min-width: 1.6em; min-height: 0; line-height: 1.5; padding: 0 5px; margin: 0 1px; border-radius: 5px; border: 0;
+    background: var(--accent-soft); color: var(--accent); font-size: 0.8em; font-weight: 600; cursor: pointer; vertical-align: 1px;
+  }
+  .status { color: var(--muted); display: flex; gap: 10px; align-items: center; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  .error { color: var(--error); }
+
+  .sources { display: grid; gap: 10px; }
+  .source { scroll-margin-top: 16px; transition: border-color 0.2s; }
+  .source.flash { border-color: var(--accent); }
+  .source header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .num { font-weight: 700; color: var(--accent); margin-right: 6px; }
+  .reg { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .reg.ghana { color: var(--ghana); background: var(--ghana-soft); }
+  .reg.rwanda { color: var(--rwanda); background: var(--rwanda-soft); }
+  .title { font-weight: 600; margin: 6px 0 4px; }
+  .snippet { color: var(--muted); font-size: 0.92rem; margin: 6px 0 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .source.open .snippet { -webkit-line-clamp: unset; }
+  .links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 10px; font-size: 0.88rem; }
+  .links a, .links button { display: inline-flex; align-items: center; color: var(--accent); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: none; min-height: 32px; }
+  .links a:hover, .links button:hover { text-decoration: underline; }
+
+  details.docs { margin-top: 36px; }
+  details.docs summary { cursor: pointer; color: var(--muted); min-height: 32px; }
+  details.docs ul { padding-left: 18px; margin: 10px 0 0; }
+  details.docs li { margin: 4px 0; font-size: 0.92rem; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
+  footer a { color: inherit; }
+
+  @media (max-width: 560px) {
+    main { padding: 20px 14px 48px; }
+    .row { flex-direction: column; align-items: stretch; }
+    select, button.primary { width: 100%; }
+    .card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Ask Ghana and Rwanda bank regulations</h1>
+    <p>Answers come only from official Bank of Ghana and National Bank of Rwanda documents, with the page each fact came from. If the documents don't cover a question, it says so.</p>
+    <div class="meta"><span class="pill" id="doc-count">16 regulations</span><span class="pill">Hybrid search</span><span class="pill">Page citations</span></div>
+  </header>
+
+  <form id="ask-form">
+    <label class="sr" for="question">Your question</label>
+    <textarea id="question" name="question" maxlength="500" required placeholder="e.g. What is the large exposure limit for banks in Ghana?"></textarea>
+    <div class="row">
+      <label class="sr" for="mode">Search method</label>
+      <select id="mode" name="mode">
+        <option value="hybrid">Hybrid search (best)</option>
+        <option value="vector">Meaning only (vector)</option>
+        <option value="keyword">Keywords only</option>
+      </select>
+      <button class="primary" id="ask-btn" type="submit">Ask</button>
+    </div>
+  </form>
+
+  <div class="examples" aria-label="Example questions">
+    <button type="button">How fast must a cyber incident be reported in Rwanda?</button>
+    <button type="button">Compare the large exposure definition in Ghana and Rwanda.</button>
+    <button type="button">What provisions apply to substandard, doubtful and loss loans in Rwanda?</button>
+    <button type="button">Can a Ghanaian bank require customers to buy insurance to get a loan?</button>
+  </div>
+
+  <section id="answer-section" hidden aria-live="polite">
+    <h2>Answer</h2>
+    <div class="card answer" id="answer"></div>
+  </section>
+
+  <section id="sources-section" hidden>
+    <h2>Sources</h2>
+    <div class="sources" id="sources"></div>
+  </section>
+
+  <details class="docs">
+    <summary>Documents in the index</summary>
+    <ul id="doc-list"><li>Loading...</li></ul>
+  </details>
+
+  <footer>Built with FastAPI, Postgres + pgvector and a local LLM. Not legal advice: check the cited page before relying on an answer.</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const urls = {};
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const country = (regulator) => (regulator.includes("Ghana") ? "ghana" : "rwanda");
+
+fetch("/documents").then((r) => r.json()).then((docs) => {
+  $("doc-count").textContent = `${docs.length} regulations`;
+  $("doc-list").innerHTML = docs.map((d) => {
+    urls[d.id] = d.url;
+    return `<li><span class="reg ${country(d.regulator)}">${d.regulator.includes("Ghana") ? "Ghana" : "Rwanda"}</span> <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title)}</a></li>`;
+  }).join("");
+}).catch(() => { $("doc-list").innerHTML = "<li>Could not load the document list.</li>"; });
+
+function showSource(n) {
+  const el = $(`src-${n}`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  el.classList.add("flash", "open");
+  setTimeout(() => el.classList.remove("flash"), 1600);
+}
+
+function renderAnswer(data) {
+  const html = esc(data.answer).replace(/\[(\d+)\]/g, (m, n) => `<button type="button" class="cite" data-n="${n}" aria-label="Show source ${n}">${n}</button>`);
+  $("answer").className = "card answer" + (data.refused ? " refused" : "");
+  $("answer").innerHTML = html;
+  $("sources").innerHTML = data.sources.map((s) => `
+    <article class="card source" id="src-${s.number}">
+      <header>
+        <div><span class="num">${s.number}</span><span class="reg ${country(s.regulator)}">${esc(s.regulator)}</span></div>
+        <span class="pill">Page ${s.page}</span>
+      </header>
+      <div class="title">${esc(s.title)}</div>
+      <p class="snippet">${esc(s.text)}</p>
+      <div class="links">
+        <button type="button" class="toggle">Show full passage</button>
+        ${urls[s.doc_id] ? `<a href="${esc(urls[s.doc_id])}#page=${s.page}" target="_blank" rel="noopener">Open PDF at page ${s.page}</a>` : ""}
+      </div>
+    </article>`).join("");
+  $("sources-section").hidden = data.sources.length === 0;
+}
+
+$("answer").addEventListener("click", (e) => { const b = e.target.closest(".cite"); if (b) showSource(b.dataset.n); });
+$("sources").addEventListener("click", (e) => {
+  const t = e.target.closest(".toggle");
+  if (!t) return;
+  const card = t.closest(".source");
+  card.classList.toggle("open");
+  t.textContent = card.classList.contains("open") ? "Show less" : "Show full passage";
+});
+
+document.querySelectorAll(".examples button").forEach((b) => b.addEventListener("click", () => {
+  $("question").value = b.textContent;
+  $("ask-form").requestSubmit();
+}));
+
+$("question").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ask-form").requestSubmit(); }
+});
+
+$("ask-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const question = $("question").value.trim();
+  if (question.length < 3) return;
+  const started = Date.now();
+  $("ask-btn").disabled = true;
+  $("answer-section").hidden = false;
+  $("sources-section").hidden = true;
+  $("answer").className = "card answer";
+  $("answer").innerHTML = `<div class="status"><span class="spinner"></span><span id="elapsed">Searching the regulations...</span></div>`;
+  const timer = setInterval(() => { const el = $("elapsed"); if (el) el.textContent = `Reading sources and writing the answer... ${Math.round((Date.now() - started) / 1000)}s`; }, 1000);
+  try {
+    const resp = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, mode: $("mode").value }) });
+    if (!resp.ok) throw new Error(resp.status === 422 ? "Please write a question between 3 and 500 characters." : `The server returned ${resp.status}.`);
+    renderAnswer(await resp.json());
+  } catch (err) {
+    $("answer").innerHTML = `<span class="error">${esc(err.message || "Something went wrong.")}</span>`;
+  } finally {
+    clearInterval(timer);
+    $("ask-btn").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
