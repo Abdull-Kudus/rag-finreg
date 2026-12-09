@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: rag-finreg
+    runtime: python
+    plan: free
+    # Download the embedding model at build time so the first question is not slow.
+    buildCommand: pip install -r requirements.txt && python -c "from finrag.embed import embed_query; embed_query('warm up')"
+    startCommand: uvicorn finrag.api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: FASTEMBED_CACHE_PATH
+        value: /opt/render/project/src/.fastembed
+      - key: LLM_PROVIDER
+        value: openai
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: llama-3.3-70b-versatile
+      - key: DATABASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
