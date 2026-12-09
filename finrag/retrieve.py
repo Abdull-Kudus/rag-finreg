@@ -31,7 +31,7 @@ def _hits(rows) -> list[Hit]:
 def vector_search(conn: psycopg.Connection, question: str, k: int) -> list[Hit]:
     rows = conn.execute(
         f"SELECT {_COLUMNS}, 1 - (c.embedding <=> %(q)s) AS score {_FROM} "
-        "ORDER BY c.embedding <=> %(q)s LIMIT %(k)s",
+        "ORDER BY c.embedding <=> %(q)s, c.doc_id, c.chunk_index LIMIT %(k)s",
         {"q": embed_query(question), "k": k},
     ).fetchall()
     return _hits(rows)
@@ -48,7 +48,7 @@ def keyword_search(conn: psycopg.Connection, question: str, k: int) -> list[Hit]
         SELECT {_COLUMNS}, ts_rank_cd(c.tsv, q.query) AS score
         {_FROM}, q
         WHERE c.tsv @@ q.query
-        ORDER BY score DESC
+        ORDER BY score DESC, c.doc_id, c.chunk_index
         LIMIT %s
         """,
         (question, k),
