@@ -38,3 +38,9 @@ def test_answer_without_hits_refuses_without_calling_the_llm():
 def test_refusal_detection():
     assert is_refusal("I could not find this in the documents.")
     assert not is_refusal("Banks must report within 24 hours [1].")
+
+
+def test_cjk_bracket_citations_are_normalised():
+    result = answer("Q?", [hit(1, "bog-cyber", 7), hit(2, "bnr-cyber", 12)], FakeLLM("Two hours【2】 and more [1]."))
+    assert result.text == "Two hours[2] and more [1]."
+    assert [c.number for c in result.citations] == [2, 1]
