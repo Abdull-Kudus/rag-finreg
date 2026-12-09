@@ -1,0 +1,15 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: finrag-db
+    environment:
+      POSTGRES_USER: finrag
+      POSTGRES_PASSWORD: finrag
+      POSTGRES_DB: finrag
+    ports:
+      - "5433:5432"
+    volumes:
+      - finrag-data:/var/lib/postgresql/data
+
+volumes:
+  finrag-data:
