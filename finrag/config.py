@@ -24,7 +24,7 @@ _PROVIDER = os.getenv("LLM_PROVIDER", "ollama")  # "ollama", or "openai" for any
 class Settings:
     database_url: str = os.getenv("DATABASE_URL", "postgresql://finrag:finrag@localhost:5433/finrag")
     llm_provider: str = _PROVIDER
-    llm_model: str = os.getenv("LLM_MODEL", "gemma2:9b" if _PROVIDER == "ollama" else "llama-3.3-70b-versatile")
+    llm_model: str = os.getenv("LLM_MODEL", "gemma2:9b" if _PROVIDER == "ollama" else "openai/gpt-oss-120b")
     llm_base_url: str = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
     llm_api_key: str = os.getenv("LLM_API_KEY", "")
     judge_model: str = os.getenv("JUDGE_MODEL", "")
