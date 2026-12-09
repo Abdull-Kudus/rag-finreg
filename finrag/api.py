@@ -4,7 +4,10 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from typing import Literal
 
+from pathlib import Path
+
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from finrag import answer as answering
@@ -48,6 +51,7 @@ class AskRequest(BaseModel):
 
 class Source(BaseModel):
     number: int
+    doc_id: str
     regulator: str
     title: str
     page: int
@@ -61,6 +65,11 @@ class AskResponse(BaseModel):
     sources: list[Source]
 
 
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "web" / "index.html")
+
+
 @app.post("/ask", response_model=AskResponse)
 def ask(req: AskRequest, conn=Depends(get_conn), llm: LLM = Depends(get_llm)) -> AskResponse:
     hits = search(conn, req.question, k=req.k, mode=req.mode)
@@ -69,7 +78,7 @@ def ask(req: AskRequest, conn=Depends(get_conn), llm: LLM = Depends(get_llm)) ->
         answer=result.text,
         refused=result.refused,
         citations=[asdict(c) for c in result.citations],
-        sources=[Source(number=i, regulator=h.regulator, title=h.title, page=h.page, text=h.text)
+        sources=[Source(number=i, doc_id=h.doc_id, regulator=h.regulator, title=h.title, page=h.page, text=h.text)
                  for i, h in enumerate(hits, start=1)],
     )
 

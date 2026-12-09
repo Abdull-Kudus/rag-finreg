@@ -23,7 +23,12 @@ def test_ask_returns_answer_citations_and_sources(monkeypatch):
     body = resp.json()
     assert body["refused"] is False
     assert body["citations"][0]["doc_id"] == "bog-cyber" and body["citations"][0]["page"] == 31
-    assert body["sources"][0]["number"] == 1
+    assert body["sources"][0]["number"] == 1 and body["sources"][0]["doc_id"] == "bog-cyber"
+
+
+def test_home_serves_the_web_page(monkeypatch):
+    resp = make_client(monkeypatch, []).get("/")
+    assert resp.status_code == 200 and "<form" in resp.text
 
 
 def test_ask_validates_input(monkeypatch):
