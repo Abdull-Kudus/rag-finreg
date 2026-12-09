@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from finrag import answer as answering
 from finrag.config import settings
-from finrag.db import connect
+from finrag.db import open_pool
 from finrag.llm import LLM, make_llm
 from finrag.retrieve import search
 
@@ -21,10 +21,10 @@ state: dict = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    state["conn"] = connect()
+    state["pool"] = open_pool()
     state["llm"] = make_llm()
     yield
-    state["conn"].close()
+    state["pool"].close()
 
 
 app = FastAPI(
@@ -36,7 +36,8 @@ app = FastAPI(
 
 
 def get_conn():
-    return state["conn"]
+    with state["pool"].connection() as conn:
+        yield conn
 
 
 def get_llm() -> LLM:

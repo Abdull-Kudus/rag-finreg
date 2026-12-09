@@ -3,6 +3,7 @@ semantic search and a full-text index for keyword search."""
 
 import psycopg
 from pgvector.psycopg import register_vector
+from psycopg_pool import ConnectionPool
 
 from finrag.config import settings
 
@@ -33,11 +34,25 @@ CREATE INDEX IF NOT EXISTS chunks_tsv_idx ON chunks USING gin (tsv);
 """
 
 
-def connect(url: str | None = None) -> psycopg.Connection:
-    conn = psycopg.connect(url or settings.database_url, autocommit=True)
+def _prepare(conn: psycopg.Connection) -> None:
     conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
     register_vector(conn)
+
+
+def connect(url: str | None = None) -> psycopg.Connection:
+    conn = psycopg.connect(url or settings.database_url, autocommit=True)
+    _prepare(conn)
     return conn
+
+
+def open_pool(url: str | None = None) -> ConnectionPool:
+    """Small pool for the API; checks each connection first, since hosted Postgres drops idle ones."""
+    pool = ConnectionPool(
+        url or settings.database_url, min_size=1, max_size=4, max_idle=300, open=False,
+        kwargs={"autocommit": True}, configure=_prepare, check=ConnectionPool.check_connection,
+    )
+    pool.open(wait=True, timeout=30)
+    return pool
 
 
 def init_schema(conn: psycopg.Connection) -> None:
